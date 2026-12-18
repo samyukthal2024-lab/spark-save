@@ -1,7 +1,6 @@
 import streamlit as st
 from deep_translator import GoogleTranslator
 
-# Fast dictionary for instant, accurate Kannada UI & appliance labels
 KN_DICT = {
     "SparkSave: Smart Home Electricity Doctor": "ಸ್ಪಾರ್ಕ್‌ಸೇವ್: ಸ್ಮಾರ್ಟ್ ಹೋಮ್ ವಿದ್ಯುತ್ ವೈದ್ಯ",
     "Estimate your monthly power bill and save money without technical jargon.": "ತಾಂತ್ರಿಕ ಪದಗಳಿಲ್ಲದೆ ನಿಮ್ಮ ಮಾಸಿಕ ವಿದ್ಯುತ್ ಬಿಲ್ ಅಂದಾಜಿಸಿ ಮತ್ತು ಹಣ ಉಳಿಸಿ.",
@@ -61,7 +60,6 @@ def _auto_translate_kn(text: str) -> str:
         return text
 
 def tr(text: str, lang: str = "English") -> str:
-    """Translates English UI text or custom appliance names to Kannada."""
     if not text or lang == "English":
         return text
     if text in KN_DICT:
@@ -69,7 +67,6 @@ def tr(text: str, lang: str = "English") -> str:
     return _auto_translate_kn(text)
 
 def get_presets() -> dict:
-    """Returns everyday Indian home appliance presets (name, room, watts, qty, hours)."""
     return {
         "1 BHK (Basic)": [
             {"name": "Ceiling Fan", "room": "Living Room", "watts": 75, "qty": 2, "hours": 10.0},
@@ -102,11 +99,9 @@ def get_presets() -> dict:
     }
 
 def calculate_appliance_units(watts: float, qty: int, hours: float, days: int = 30) -> float:
-    """Calculates monthly kWh units for a single appliance entry."""
     return round((watts * qty * hours * days) / 1000.0, 2)
 
-def calculate_bescom_bill(units: float, gruha_jyothi: bool = True) -> dict:
-    """Calculates Karnataka ESCOM slab bill with optional Gruha Jyothi 200-unit waiver."""
+def calculate_bill(units: float, gruha_jyothi: bool = True) -> dict:
     units = max(0.0, float(units))
     if gruha_jyothi and units <= 200:
         return {
@@ -118,8 +113,7 @@ def calculate_bescom_bill(units: float, gruha_jyothi: bool = True) -> dict:
             "is_free": True,
         }
 
-    # Standard Karnataka domestic slab structure (above 200 units or non-subsidy)
-    fixed_charge = 110.0 * 2  # Assumed 2 kW sanctioned load base
+    fixed_charge = 110.0 * 2
     if units <= 100:
         energy_charge = units * 4.75
     elif units <= 200:
@@ -138,8 +132,9 @@ def calculate_bescom_bill(units: float, gruha_jyothi: bool = True) -> dict:
         "is_free": False,
     }
 
+calculate_bescom_bill = calculate_bill
+
 def get_habit_tips() -> list:
-    """Returns everyday electricity-saving habits and approximate monthly unit savings."""
     return [
         {"id": "ac_24", "label": "Set AC temperature to 24°C instead of 18°C", "units_saved": 45.0},
         {"id": "geyser_timer", "label": "Switch off Geyser immediately after 15 mins", "units_saved": 30.0},
@@ -149,7 +144,6 @@ def get_habit_tips() -> list:
     ]
 
 def get_seasonal_forecast(base_units: float) -> dict:
-    """Projects monthly units across Summer, Monsoon, and Winter."""
     return {
         "Summer (High Cooling)": round(base_units * 1.25, 1),
         "Monsoon (Normal)": round(base_units * 1.00, 1),
