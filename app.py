@@ -1,147 +1,126 @@
 import urllib.parse
+import pandas as pd
+import plotly.express as px
 import streamlit as st
-from helpers import tr, get_presets, calculate_bill, build_whatsapp_text
+from helpers import (
+    calculate_appliance_units,
+    calculate_bescom_bill,
+    get_habit_tips,
+    get_presets,
+    get_seasonal_forecast,
+    tr,
+)
 
 st.set_page_config(page_title="SparkSave", page_icon="⚡", layout="centered")
 
-# Top Language Toggle (Text-only English <-> Kannada)
-lang_choice = st.radio(
-    "🌐 Language / ಭಾಷೆ",
-    options=["English", "ಕನ್ನಡ (Kannada)"],
-    horizontal=True
-)
-lang = "kn" if "Kannada" in lang_choice else "en"
+lang = st.sidebar.radio("🌐 Language / ಭಾಷೆ", ["English", "ಕನ್ನಡ (Kannada)"])
+active_lang = "Kannada" if "Kannada" in lang else "English"
 
-st.title(f"⚡ {tr('SparkSave: Home Electricity Doctor', lang)}")
+st.title(f"⚡ {tr('SparkSave: Smart Home Electricity Doctor', active_lang)}")
+st.caption(tr("Estimate your monthly power bill and save money without technical jargon.", active_lang))
 
-# 1. Home Preset & Season Selector
 presets = get_presets()
-col1, col2 = st.columns(2)
-with col1:
-    preset_label = st.selectbox(
-        tr("Choose Home Type (1-Tap Preset)", lang),
-        options=list(presets.keys()),
-        format_func=lambda x: tr(x, lang)
-    )
-with col2:
-    season = st.selectbox(
-        tr("Season Mode", lang),
-        options=["Normal", "Summer (+AC/Fan)", "Winter/Monsoon (+Geyser)"],
-        format_func=lambda x: tr(x, lang)
-    )
+preset_keys = list(presets.keys())
+selected_preset = st.selectbox(
+    tr("Choose Home Preset", active_lang),
+    preset_keys,
+    format_func=lambda x: tr(x, active_lang),
+)
 
-# Initialize session state items when preset changes
-if "active_preset" not in st.session_state or st.session_state.active_preset != preset_label:
-    st.session_state.active_preset = preset_label
-    st.session_state.items = [dict(x) for x in presets[preset_label]]
+gruha_jyothi = st.toggle(
+    "Gruha Jyothi (200 Units Free Scheme)" if active_lang == "English" else "ಗೃಹ ಜ್ಯೋತಿ (200 ಯೂನಿಟ್ ಉಚಿತ ಯೋಜನೆ)",
+    value=True,
+)
 
-# 2. Adjust Appliances & Add Custom Appliance
-with st.expander(f"🛠️ {tr('Add or Adjust Appliances', lang)}", expanded=False):
-    for idx, item in enumerate(st.session_state.items):
-        c1, c2, c3 = st.columns([2, 1, 1])
-        with c1:
-            st.markdown(f"**{item['emoji']} {tr(item['name'], lang)}**")
-        with c2:
-            item["qty"] = st.number_input(
-                tr("Quantity", lang), min_value=0, max_value=20,
-                value=int(item["qty"]), key=f"qty_{idx}"
-            )
-        with c3:
-            item["hours"] = st.number_input(
-                tr("Daily Hours", lang), min_value=0.0, max_value=24.0,
-                value=float(item["hours"]), step=0.5, key=f"hrs_{idx}"
-            )
+if "last_preset" not in st.session_state or st.session_state.last_preset != selected_preset:
+    st.session_state.appliances = [dict(item) for item in presets[selected_preset]]
+    st.session_state.last_preset = selected_preset
 
-    st.divider()
-    st.subheader(f"➕ {tr('Add Custom Appliance', lang)}")
-    new_name = st.text_input(tr("Appliance Name", lang), placeholder="e.g., Iron Box, Cooler")
-    nc1, nc2 = st.columns(2)
-    with nc1:
-        power_tier = st.selectbox(
-            tr("Power Level", lang),
-            options=[
-                "Low (LED/Charger - 15W)",
-                "Medium (Fan/TV - 75W)",
-                "High (Fridge/Mixer - 250W)",
-                "Very High (AC/Geyser/Heater - 1500W)"
-            ],
-            format_func=lambda x: tr(x, lang)
+with st.expander(f"➕ {tr('Add Custom Appliance', active_lang)}"):
+    with st.form("add_appliance_form", clear_on_submit=True):
+        c1, c2 = st.columns(2)
+        new_name = c1.text_input(tr("Appliance Name", active_lang), placeholder="e.g., Air Cooler")
+        new_room = c2.selectbox(
+            tr("Room", active_lang),
+            ["Living Room", "Bedroom", "Kitchen", "Bathroom", "Other"],
+            format_func=lambda r: tr(r, active_lang),
         )
-    with nc2:
-        new_room = st.selectbox(
-            tr("Room-by-Room Bill Breakdown", lang),
-            options=["Living Room", "Bedroom", "Kitchen", "Bathroom"],
-            format_func=lambda x: tr(x, lang)
-        )
+        c3, c4, c5 = st.columns(3)
+        new_watts = c3.number_input(tr("Watts", active_lang), min_value=1, max_value=10000, value=100)
+        new_qty = c4.number_input(tr("Quantity", active_lang), min_value=1, max_value=50, value=1)
+        new_hours = c5.number_input(tr("Hours per Day", active_lang), min_value=0.1, max_value=24.0, value=2.0, step=0.5)
+        if st.form_submit_button(tr("Add Appliance", active_lang)) and new_name.strip():
+            st.session_state.appliances.append({
+                "name": new_name.strip(),
+                "room": new_room,
+                "watts": new_watts,
+                "qty": new_qty,
+                "hours": new_hours,
+            })
 
-    if st.button(tr("Add to Home", lang)) and new_name.strip():
-        watt_map = {
-            "Low (LED/Charger - 15W)": 15,
-            "Medium (Fan/TV - 75W)": 75,
-            "High (Fridge/Mixer - 250W)": 250,
-            "Very High (AC/Geyser/Heater - 1500W)": 1500
-        }
-        st.session_state.items.append({
-            "name": new_name.strip(),
-            "emoji": "🔌",
-            "room": new_room,
-            "watts": watt_map[power_tier],
-            "qty": 1,
-            "hours": 1.0,
-            "tip": "Switch off when leaving the room."
-        })
-        st.rerun()
+rows = []
+for item in st.session_state.appliances:
+    units = calculate_appliance_units(item["watts"], item["qty"], item["hours"])
+    rows.append({
+        "Appliance": tr(item["name"], active_lang),
+        "Room": tr(item["room"], active_lang),
+        "Qty": item["qty"],
+        "Hours/Day": item["hours"],
+        "Units (kWh)": units,
+    })
 
-# Calculate Bill & Breakdown
-total_units, total_cost, enriched_items, room_costs = calculate_bill(st.session_state.items, season)
+df = pd.DataFrame(rows)
+total_units = df["Units (kWh)"].sum() if not df.empty else 0.0
+bill_info = calculate_bescom_bill(total_units, gruha_jyothi=gruha_jyothi)
 
-# 3. Main Bill & Gruha Jyothi Banner
-m1, m2 = st.columns(2)
-m1.metric(tr("Estimated Monthly Bill", lang), f"₹{total_cost}")
-m2.metric(tr("Total Usage", lang), f"{total_units} Units")
+m1, m2, m3 = st.columns(3)
+m1.metric(tr("Monthly Units (kWh)", active_lang), f"{bill_info['units']} kWh")
+m2.metric(tr("Estimated Monthly Bill", active_lang), f"₹{bill_info['total_bill']:,.0f}")
+status_text = tr("Eligible (₹0 Bill!)", active_lang) if bill_info["is_free"] else tr("Above 200 Units Limit", active_lang)
+m3.metric(tr("Gruha Jyothi Status", active_lang), status_text)
 
-if total_units <= 200:
-    rem = round(200 - total_units, 1)
-    st.success(f"✅ **{tr('Gruha Jyothi Status', lang)}:** {tr('FREE BILL (Under 200 Units!)', lang)} ({rem} {tr('Units away from losing Free Electricity', lang)})")
-else:
-    st.warning(f"⚠️ **{tr('Gruha Jyothi Status', lang)}:** {tr('Above 200 Units - Standard Tariff Applies', lang)}")
+tab1, tab2, tab3 = st.tabs([
+    f"🏠 {tr('Appliances & Daily Usage', active_lang)}",
+    f"📊 {tr('Room-by-Room Breakdown', active_lang)}",
+    f"💰 {tr('Habit Savings Tracker', active_lang)}",
+])
 
-# 4. Top 3 Bill Makers & Best Tip
-st.subheader(f"🔥 {tr('Top 3 Bill Makers at Home', lang)}")
-for it in enriched_items[:3]:
-    if it["units"] > 0:
-        st.info(
-            f"{it['emoji']} **{tr(it['name'], lang)}** — ₹{it['cost']} ({it['units']} units)\n\n"
-            f"💡 *{tr('Best Tip', lang)}:* {tr(it['tip'], lang)}"
-        )
+with tab1:
+    st.dataframe(df, use_container_width=True, hide_index=True)
 
-# 5. Room-by-Room Breakdown
-st.subheader(f"🏠 {tr('Room-by-Room Bill Breakdown', lang)}")
-r_cols = st.columns(2)
-for i, (room_name, r_cost) in enumerate(room_costs.items()):
-    r_cols[i % 2].metric(tr(room_name, lang), f"₹{r_cost}")
+with tab2:
+    if not df.empty:
+        room_df = df.groupby("Room", as_index=False)["Units (kWh)"].sum()
+        fig = px.pie(room_df, names="Room", values="Units (kWh)", hole=0.4)
+        st.plotly_chart(fig, use_container_width=True)
 
-# 6. Monthly Savings Goal Tracker
-st.subheader(f"🎯 {tr('Monthly Savings Goal Tracker', lang)}")
-st.caption(tr("Pick simple habit changes to see monthly & yearly savings:", lang))
+    st.subheader(f"🌦️ {tr('Seasonal Bill Forecaster', active_lang)}")
+    forecast = get_seasonal_forecast(total_units)
+    f_cols = st.columns(3)
+    for i, (season, s_units) in enumerate(forecast.items()):
+        s_bill = calculate_bescom_bill(s_units, gruha_jyothi=gruha_jyothi)["total_bill"]
+        f_cols[i].metric(tr(season, active_lang), f"₹{s_bill:,.0f}", f"{s_units} kWh")
 
-habits = {
-    "Run Geyser 10 mins less daily": 140,
-    "Set AC to 24°C instead of 18°C": 450,
-    "Switch off TV/Set-top box at main plug": 85,
-    "Use Washing Machine on full load only": 110
-}
-monthly_saved = 0
-for h_text, save_val in habits.items():
-    if st.checkbox(f"{tr(h_text, lang)} (+₹{save_val}/mo)"):
-        monthly_saved += save_val
+with tab3:
+    tips = get_habit_tips()
+    saved_units = 0.0
+    for tip in tips:
+        if st.checkbox(f"{tr(tip['label'], active_lang)} (-{tip['units_saved']:.0f} kWh)"):
+            saved_units += tip["units_saved"]
 
-if monthly_saved > 0:
+    new_units = max(0.0, total_units - saved_units)
+    new_bill = calculate_bescom_bill(new_units, gruha_jyothi=gruha_jyothi)["total_bill"]
+    monthly_saved_rs = max(0.0, bill_info["total_bill"] - new_bill)
+
     s1, s2 = st.columns(2)
-    s1.metric(tr("Estimated Monthly Savings", lang), f"₹{monthly_saved}")
-    s2.metric(tr("Estimated Yearly Savings", lang), f"₹{monthly_saved * 12}")
+    s1.metric(tr("Monthly Savings", active_lang), f"₹{monthly_saved_rs:,.0f}", f"-{saved_units:.0f} kWh")
+    s2.metric(tr("Yearly Savings", active_lang), f"₹{monthly_saved_rs * 12:,.0f}")
 
-# 7. WhatsApp Text Share
-wa_msg = build_whatsapp_text(total_units, total_cost, enriched_items, lang)
-wa_url = f"https://wa.me{urllib.parse.quote(wa_msg)}"
-st.link_button(f"📲 {tr('Share Summary on WhatsApp', lang)}", wa_url, use_container_width=True)
+summary_msg = (
+    f"⚡ SparkSave Estimate:\n"
+    f"• Monthly Usage: {bill_info['units']} kWh\n"
+    f"• Estimated Bill: ₹{bill_info['total_bill']:,.0f}\n"
+    f"• Status: {status_text}"
+)
+wa_url = f"https://wa.me{urllib.parse.quote(summary_msg)}"
+st.link_button(f"📲 {tr('Share on WhatsApp', active_lang)}", wa_url, use_container_width=True)
