@@ -1,169 +1,158 @@
 import streamlit as st
 from deep_translator import GoogleTranslator
 
+# Fast dictionary for instant, accurate Kannada UI & appliance labels
 KN_DICT = {
-    "SparkSave: Home Electricity Doctor": "ಸ್ಪಾರ್ಕ್‌ಸೇವ್: ಮನೆ ವಿದ್ಯುತ್ ಡಾಕ್ಟರ್",
-    "Select Language": "ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ",
-    "Choose Home Type (1-Tap Preset)": "ಮನೆಯ ಪ್ರಕಾರವನ್ನು ಆರಿಸಿ (1-ಟ್ಯಾಪ್)",
+    "SparkSave: Smart Home Electricity Doctor": "ಸ್ಪಾರ್ಕ್‌ಸೇವ್: ಸ್ಮಾರ್ಟ್ ಹೋಮ್ ವಿದ್ಯುತ್ ವೈದ್ಯ",
+    "Estimate your monthly power bill and save money without technical jargon.": "ತಾಂತ್ರಿಕ ಪದಗಳಿಲ್ಲದೆ ನಿಮ್ಮ ಮಾಸಿಕ ವಿದ್ಯುತ್ ಬಿಲ್ ಅಂದಾಜಿಸಿ ಮತ್ತು ಹಣ ಉಳಿಸಿ.",
+    "Language": "ಭಾಷೆ",
+    "Choose Home Preset": "ಮನೆಯ ಮಾದರಿ ಆಯ್ಕೆಮಾಡಿ",
     "1 BHK (Basic)": "1 BHK (ಸಾಮಾನ್ಯ)",
     "2 BHK (Family)": "2 BHK (ಕುಟುಂಬ)",
-    "3 BHK + AC": "3 BHK + ಎಸಿ",
-    "Custom": "ನನ್ನ ಆಯ್ಕೆ",
-    "Season Mode": "ಋತುವಿನ ಆಯ್ಕೆ",
-    "Normal": "ಸಾಮಾನ್ಯ",
-    "Summer (+AC/Fan)": "ಬೇಸಿಗೆ (+ಎಸಿ/ಫ್ಯಾನ್)",
-    "Winter/Monsoon (+Geyser)": "ಚಳಿಗಾಲ/ಮಳೆಗಾಲ (+ಗೀಸರ್)",
+    "3 BHK + AC (Heavy)": "3 BHK + AC (ಹೆಚ್ಚು ಬಳಕೆ)",
+    "Monthly Units (kWh)": "ಮಾಸಿಕ ಯೂನಿಟ್‌ಗಳು (kWh)",
     "Estimated Monthly Bill": "ಅಂದಾಜು ಮಾಸಿಕ ಬಿಲ್",
-    "Total Usage": "ಒಟ್ಟು ಬಳಕೆ",
     "Gruha Jyothi Status": "ಗೃಹ ಜ್ಯೋತಿ ಸ್ಥಿತಿ",
-    "FREE BILL (Under 200 Units!)": "ಉಚಿತ ಬಿಲ್ (200 ಯೂನಿಟ್ ಒಳಗೆ!)",
-    "Above 200 Units - Standard Tariff Applies": "200 ಯೂನಿಟ್‌ಗಿಂತ ಹೆಚ್ಚು - ಸಾಮಾನ್ಯ ದರ ಅನ್ವಯಿಸುತ್ತದೆ",
-    "Units away from losing Free Electricity": "ಉಚಿತ ವಿದ್ಯುತ್ ಕಳೆದುಕೊಳ್ಳಲು ಬಾಕಿ ಇರುವ ಯೂನಿಟ್‌ಗಳು",
-    "Room-by-Room Bill Breakdown": "ಕೋಣೆವಾರು ಬಿಲ್ ವಿವರ",
-    "Living Room": "ಹಾಲ್ (ಲಿವಿಂಗ್ ರೂಮ್)",
+    "Eligible (₹0 Bill!)": "ಅರ್ಹರಾಗಿದ್ದೀರಿ (₹0 ಬಿಲ್!)",
+    "Above 200 Units Limit": "200 ಯೂನಿಟ್ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
+    "Appliances & Daily Usage": "ಉಪಕರಣಗಳು ಮತ್ತು ದೈನಂದಿನ ಬಳಕೆ",
+    "Add Custom Appliance": "ಹೊಸ ಉಪಕರಣ ಸೇರಿಸಿ",
+    "Appliance Name": "ಉಪಕರಣದ ಹೆಸರು",
+    "Room": "ಕೊಠಡಿ",
+    "Watts": "ವ್ಯಾಟ್ಸ್ (Watts)",
+    "Quantity": "ಸಂಖ್ಯೆ",
+    "Hours per Day": "ದಿನಕ್ಕೆ ಗಂಟೆಗಳು",
+    "Add Appliance": "ಉಪಕರಣ ಸೇರಿಸಿ",
+    "Room-by-Room Breakdown": "ಕೊಠಡಿವಾರು ಬಿಲ್ ವಿವರ",
+    "Seasonal Bill Forecaster": "ಋತುಮಾನದ ಬಿಲ್ ಮುನ್ಸೂಚನೆ",
+    "Summer (High Cooling)": "ಬೇಸಿಗೆ (ಹೆಚ್ಚು ಕೂಲಿಂಗ್)",
+    "Monsoon (Normal)": "ಮಳೆಗಾಲ (ಸಾಮಾನ್ಯ)",
+    "Winter (Low Cooling)": "ಚಳಿಗಾಲ (ಕಡಿಮೆ ಕೂಲಿಂಗ್)",
+    "Habit Savings Tracker": "ಉಳಿತಾಯ ಅಭ್ಯಾಸ ಟ್ರ್ಯಾಕರ್",
+    "Monthly Savings": "ಮಾಸಿಕ ಉಳಿತಾಯ",
+    "Yearly Savings": "ವಾರ್ಷಿಕ ಉಳಿತಾಯ",
+    "Share on WhatsApp": "WhatsApp ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ",
+    "Living Room": "ಹಾಲ್ (Living Room)",
     "Bedroom": "ಮಲಗುವ ಕೋಣೆ",
     "Kitchen": "ಅಡುಗೆ ಮನೆ",
     "Bathroom": "ಸ್ನಾನಗೃಹ",
-    "Top 3 Bill Makers at Home": "ಮನೆಯಲ್ಲಿ ಹೆಚ್ಚು ಬಿಲ್ ತರುವ 3 ಉಪಕರಣಗಳು",
-    "Best Tip": "ಉತ್ತಮ ಸಲಹೆ",
-    "Add or Adjust Appliances": "ಉಪಕರಣಗಳನ್ನು ಸೇರಿಸಿ ಅಥವಾ ಬದಲಾಯಿಸಿ",
-    "Daily Hours": "ದಿನದ ಗಂಟೆಗಳು",
-    "Quantity": "ಸಂಖ್ಯೆ",
-    "Add Custom Appliance": "ಹೊಸ ಉಪಕರಣ ಸೇರಿಸಿ",
-    "Appliance Name": "ಉಪಕರಣದ ಹೆಸರು",
-    "Power Level": "ವಿದ್ಯುತ್ ಬಳಕೆ ಮಟ್ಟ",
-    "Low (LED/Charger - 15W)": "ಕಡಿಮೆ (LED/ಚಾರ್ಜರ್ - 15W)",
-    "Medium (Fan/TV - 75W)": "ಮಧ್ಯಮ (ಫ್ಯಾನ್/ಟಿವಿ - 75W)",
-    "High (Fridge/Mixer - 250W)": "ಹೆಚ್ಚು (ಫ್ರಿಡ್ಜ್/ಮಿಕ್ಸರ್ - 250W)",
-    "Very High (AC/Geyser/Heater - 1500W)": "ಅತಿ ಹೆಚ್ಚು (ಎಸಿ/ಗೀಸರ್/ಹೀಟರ್ - 1500W)",
-    "Add to Home": "ಮನೆಗೆ ಸೇರಿಸಿ",
-    "Monthly Savings Goal Tracker": "ಮಾಸಿಕ ಉಳಿತಾಯ ಗುರಿ ಟ್ರ್ಯಾಕರ್",
-    "Pick simple habit changes to see monthly & yearly savings:": "ಮಾಸಿಕ ಮತ್ತು ವಾರ್ಷಿಕ ಉಳಿತಾಯ ನೋಡಲು ಸರಳ ಬದಲಾವಣೆಗಳನ್ನು ಆರಿಸಿ:",
-    "Run Geyser 10 mins less daily": "ಗೀಸರ್ ಅನ್ನು ದಿನಕ್ಕೆ 10 ನಿಮಿಷ ಕಡಿಮೆ ಬಳಸಿ",
-    "Set AC to 24°C instead of 18°C": "ಎಸಿಯನ್ನು 18°C ಬದಲಿಗೆ 24°C ನಲ್ಲಿ ಇಡಿ",
-    "Switch off TV/Set-top box at main plug": "ಟಿವಿ/ಸೆಟ್-ಟಾಪ್ ಬಾಕ್ಸ್ ಅನ್ನು ಮುಖ್ಯ ಸ್ವಿಚ್‌ನಿಂದ ಆಫ್ ಮಾಡಿ",
-    "Use Washing Machine on full load only": "ವಾಷಿಂಗ್ ಮೆಷಿನ್ ಅನ್ನು ಪೂರ್ಣ ಲೋಡ್‌ನಲ್ಲಿ ಮಾತ್ರ ಬಳಸಿ",
-    "Estimated Monthly Savings": "ಅಂದಾಜು ಮಾಸಿಕ ಉಳಿತಾಯ",
-    "Estimated Yearly Savings": "ಅಂದಾಜು ವಾರ್ಷಿಕ ಉಳಿತಾಯ",
-    "Share Summary on WhatsApp": "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಸಾರಾಂಶ ಹಂಚಿಕೊಳ್ಳಿ",
-    "LED Bulb": "ಎಲ್ಇಡಿ ಬಲ್ಬ್",
+    "Other": "ಇತರೆ",
     "Ceiling Fan": "ಸೀಲಿಂಗ್ ಫ್ಯಾನ್",
-    "Smart TV": "ಸ್ಮಾರ್ಟ್ ಟಿವಿ",
-    "Refrigerator": "ಫ್ರಿಡ್ಜ್ (ರೆಫ್ರಿಜರೇಟರ್)",
-    "Water Geyser": "ವಾಟರ್ ಗೀಸರ್",
-    "Air Conditioner": "ಏರ್ ಕಂಡಿಷನರ್ (AC)",
-    "Washing Machine": "ವಾಷಿಂಗ್ ಮೆಷಿನ್",
-    "Mixer Grinder": "ಮಿಕ್ಸರ್ ಗ್ರೈಂಡರ್",
+    "LED Bulb": "LED ಬಲ್ಬ್",
+    "LED TV": "LED ಟಿವಿ",
     "Wi-Fi Router": "ವೈ-ಫೈ ರೂಟರ್",
-    "Switch off when leaving the room.": "ಕೋಣೆಯಿಂದ ಹೊರಹೋಗುವಾಗ ಸ್ವಿಚ್ ಆಫ್ ಮಾಡಿ.",
-    "Clean blades monthly for better airflow.": "ಉತ್ತಮ ಗಾಳಿಗಾಗಿ ತಿಂಗಳಿಗೊಮ್ಮೆ ಫ್ಯಾನ್ ರೆಕ್ಕೆಗಳನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಿ.",
-    "Turn off at the wall plug to stop standby power.": "ಸ್ಟ್ಯಾಂಡ್‌ಬೈ ವಿದ್ಯುತ್ ಉಳಿಸಲು ಮುಖ್ಯ ಪ್ಲಗ್ ಆಫ್ ಮಾಡಿ.",
-    "Keep 2 inches gap from the wall for cooling.": "ಗಾಳಿಯಾಡಲು ಗೋಡೆಯಿಂದ 2 ಇಂಚು ಅಂತರವಿಡಿ.",
-    "Use a 10-minute timer before bathing.": "ಸ್ನಾನಕ್ಕೆ ಮೊದಲು 10 ನಿಮಿಷಗಳ ಟೈಮರ್ ಬಳಸಿ.",
-    "Set temperature to 24°C to save up to 20% power.": "20% ವಿದ್ಯುತ್ ಉಳಿಸಲು ತಾಪಮಾನವನ್ನು 24°C ಗೆ ಹೊಂದಿಸಿ.",
-    "Wash with cold water to skip internal heating.": "ವಿದ್ಯುತ್ ಉಳಿಸಲು ತಣ್ಣೀರಿನಲ್ಲಿ ಬಟ್ಟೆ ಒಗೆಯಿರಿ.",
-    "Grind in short bursts instead of continuous runs.": "ನಿರಂತರವಾಗಿ ಓಡಿಸುವ ಬದಲು ಸ್ವಲ್ಪ ಸ್ವಲ್ಪವೇ ರುಬ್ಬಿ.",
-    "Turn off overnight if nobody is using internet.": "ರಾತ್ರಿ ವೇಳೆ ಇಂಟರ್ನೆಟ್ ಬಳಸದಿದ್ದರೆ ಆಫ್ ಮಾಡಿ."
+    "Refrigerator (Fridge)": "ಫ್ರಿಡ್ಜ್",
+    "Mixer Grinder": "ಮಿಕ್ಸರ್ ಗ್ರೈಂಡರ್",
+    "Water Purifier (RO)": "ವಾಟರ್ ಪ್ಯೂರಿಫೈಯರ್",
+    "Induction Stove": "ಇಂಡಕ್ಷನ್ ಸ್ಟವ್",
+    "Washing Machine": "ವಾಷಿಂಗ್ ಮೆಷಿನ್",
+    "Water Heater (Geyser)": "ಗೀಸರ್ (ವಾಟರ್ ಹೀಟರ್)",
+    "Split AC (1.5 Ton)": "ಸ್ಪ್ಲಿಟ್ AC (1.5 ಟನ್)",
+    "Iron Box": "ಇಸ್ತ್ರಿ ಪೆಟ್ಟಿಗೆ",
+    "Mobile Charger": "ಮೊಬೈಲ್ ಚಾರ್ಜರ್",
+    "Laptop / PC": "ಲ್ಯಾಪ್‌ಟಾಪ್ / ಕಂಪ್ಯೂಟರ್",
 }
 
 @st.cache_data(show_spinner=False)
-def auto_translate_kn(text):
+def _auto_translate_kn(text: str) -> str:
     try:
         return GoogleTranslator(source="en", target="kn").translate(text)
     except Exception:
         return text
 
-def tr(text, lang_code):
-    if lang_code == "en" or not text:
+def tr(text: str, lang: str = "English") -> str:
+    """Translates English UI text or custom appliance names to Kannada."""
+    if not text or lang == "English":
         return text
     if text in KN_DICT:
         return KN_DICT[text]
-    return auto_translate_kn(text)
+    return _auto_translate_kn(text)
 
-def get_presets():
+def get_presets() -> dict:
+    """Returns everyday Indian home appliance presets (name, room, watts, qty, hours)."""
     return {
         "1 BHK (Basic)": [
-            {"name": "LED Bulb", "emoji": "💡", "room": "Living Room", "watts": 12, "qty": 4, "hours": 6.0, "tip": "Switch off when leaving the room."},
-            {"name": "Ceiling Fan", "emoji": "🌀", "room": "Bedroom", "watts": 75, "qty": 2, "hours": 10.0, "tip": "Clean blades monthly for better airflow."},
-            {"name": "Smart TV", "emoji": "📺", "room": "Living Room", "watts": 100, "qty": 1, "hours": 4.0, "tip": "Turn off at the wall plug to stop standby power."},
-            {"name": "Refrigerator", "emoji": "❄️", "room": "Kitchen", "watts": 150, "qty": 1, "hours": 12.0, "tip": "Keep 2 inches gap from the wall for cooling."},
-            {"name": "Wi-Fi Router", "emoji": "📶", "room": "Living Room", "watts": 10, "qty": 1, "hours": 24.0, "tip": "Turn off overnight if nobody is using internet."},
+            {"name": "Ceiling Fan", "room": "Living Room", "watts": 75, "qty": 2, "hours": 10.0},
+            {"name": "LED Bulb", "room": "Living Room", "watts": 9, "qty": 4, "hours": 6.0},
+            {"name": "LED TV", "room": "Living Room", "watts": 80, "qty": 1, "hours": 4.0},
+            {"name": "Refrigerator (Fridge)", "room": "Kitchen", "watts": 150, "qty": 1, "hours": 10.0},
+            {"name": "Mobile Charger", "room": "Bedroom", "watts": 15, "qty": 2, "hours": 3.0},
         ],
         "2 BHK (Family)": [
-            {"name": "LED Bulb", "emoji": "💡", "room": "Living Room", "watts": 12, "qty": 6, "hours": 6.0, "tip": "Switch off when leaving the room."},
-            {"name": "Ceiling Fan", "emoji": "🌀", "room": "Bedroom", "watts": 75, "qty": 3, "hours": 12.0, "tip": "Clean blades monthly for better airflow."},
-            {"name": "Smart TV", "emoji": "📺", "room": "Living Room", "watts": 110, "qty": 1, "hours": 5.0, "tip": "Turn off at the wall plug to stop standby power."},
-            {"name": "Refrigerator", "emoji": "❄️", "room": "Kitchen", "watts": 180, "qty": 1, "hours": 14.0, "tip": "Keep 2 inches gap from the wall for cooling."},
-            {"name": "Water Geyser", "emoji": "🚿", "room": "Bathroom", "watts": 2000, "qty": 1, "hours": 0.75, "tip": "Use a 10-minute timer before bathing."},
-            {"name": "Washing Machine", "emoji": "👕", "room": "Bathroom", "watts": 500, "qty": 1, "hours": 1.0, "tip": "Wash with cold water to skip internal heating."},
-            {"name": "Mixer Grinder", "emoji": "🥣", "room": "Kitchen", "watts": 500, "qty": 1, "hours": 0.3, "tip": "Grind in short bursts instead of continuous runs."},
+            {"name": "Ceiling Fan", "room": "Living Room", "watts": 75, "qty": 3, "hours": 12.0},
+            {"name": "LED Bulb", "room": "Living Room", "watts": 9, "qty": 6, "hours": 6.0},
+            {"name": "LED TV", "room": "Living Room", "watts": 100, "qty": 1, "hours": 5.0},
+            {"name": "Wi-Fi Router", "room": "Living Room", "watts": 12, "qty": 1, "hours": 24.0},
+            {"name": "Refrigerator (Fridge)", "room": "Kitchen", "watts": 180, "qty": 1, "hours": 12.0},
+            {"name": "Mixer Grinder", "room": "Kitchen", "watts": 500, "qty": 1, "hours": 0.3},
+            {"name": "Washing Machine", "room": "Bathroom", "watts": 500, "qty": 1, "hours": 0.7},
+            {"name": "Water Heater (Geyser)", "room": "Bathroom", "watts": 2000, "qty": 1, "hours": 0.5},
         ],
-        "3 BHK + AC": [
-            {"name": "LED Bulb", "emoji": "💡", "room": "Living Room", "watts": 12, "qty": 8, "hours": 7.0, "tip": "Switch off when leaving the room."},
-            {"name": "Ceiling Fan", "emoji": "🌀", "room": "Bedroom", "watts": 75, "qty": 4, "hours": 12.0, "tip": "Clean blades monthly for better airflow."},
-            {"name": "Air Conditioner", "emoji": "❄️", "room": "Bedroom", "watts": 1500, "qty": 1, "hours": 6.0, "tip": "Set temperature to 24°C to save up to 20% power."},
-            {"name": "Refrigerator", "emoji": "🧊", "room": "Kitchen", "watts": 200, "qty": 1, "hours": 15.0, "tip": "Keep 2 inches gap from the wall for cooling."},
-            {"name": "Water Geyser", "emoji": "🚿", "room": "Bathroom", "watts": 2000, "qty": 2, "hours": 1.0, "tip": "Use a 10-minute timer before bathing."},
-            {"name": "Smart TV", "emoji": "📺", "room": "Living Room", "watts": 120, "qty": 1, "hours": 5.0, "tip": "Turn off at the wall plug to stop standby power."},
-            {"name": "Washing Machine", "emoji": "👕", "room": "Bathroom", "watts": 500, "qty": 1, "hours": 1.0, "tip": "Wash with cold water to skip internal heating."},
+        "3 BHK + AC (Heavy)": [
+            {"name": "Ceiling Fan", "room": "Living Room", "watts": 75, "qty": 4, "hours": 12.0},
+            {"name": "LED Bulb", "room": "Living Room", "watts": 9, "qty": 8, "hours": 7.0},
+            {"name": "Split AC (1.5 Ton)", "room": "Bedroom", "watts": 1500, "qty": 1, "hours": 6.0},
+            {"name": "LED TV", "room": "Living Room", "watts": 120, "qty": 1, "hours": 5.0},
+            {"name": "Wi-Fi Router", "room": "Living Room", "watts": 12, "qty": 1, "hours": 24.0},
+            {"name": "Refrigerator (Fridge)", "room": "Kitchen", "watts": 200, "qty": 1, "hours": 12.0},
+            {"name": "Washing Machine", "room": "Bathroom", "watts": 500, "qty": 1, "hours": 1.0},
+            {"name": "Water Heater (Geyser)", "room": "Bathroom", "watts": 2000, "qty": 2, "hours": 0.5},
+            {"name": "Laptop / PC", "room": "Bedroom", "watts": 65, "qty": 2, "hours": 6.0},
         ],
     }
 
-def calculate_bill(items, season="Normal"):
-    season_mult = 1.0
-    if season == "Summer (+AC/Fan)":
-        season_mult = 1.18
-    elif season == "Winter/Monsoon (+Geyser)":
-        season_mult = 1.12
+def calculate_appliance_units(watts: float, qty: int, hours: float, days: int = 30) -> float:
+    """Calculates monthly kWh units for a single appliance entry."""
+    return round((watts * qty * hours * days) / 1000.0, 2)
 
-    total_units = 0.0
-    room_units = {"Living Room": 0.0, "Bedroom": 0.0, "Kitchen": 0.0, "Bathroom": 0.0}
-    enriched = []
+def calculate_bescom_bill(units: float, gruha_jyothi: bool = True) -> dict:
+    """Calculates Karnataka ESCOM slab bill with optional Gruha Jyothi 200-unit waiver."""
+    units = max(0.0, float(units))
+    if gruha_jyothi and units <= 200:
+        return {
+            "units": round(units, 1),
+            "energy_charge": 0.0,
+            "fixed_charge": 0.0,
+            "tax": 0.0,
+            "total_bill": 0.0,
+            "is_free": True,
+        }
 
-    for it in items:
-        units = (it["watts"] * it["qty"] * it["hours"] * 30 / 1000.0) * season_mult
-        total_units += units
-        r = it.get("room", "Living Room")
-        room_units[r] = room_units.get(r, 0.0) + units
-        item_copy = dict(it)
-        item_copy["units"] = round(units, 1)
-        enriched.append(item_copy)
-
-    # Karnataka / BESCOM style slab calculation (0-200 Gruha Jyothi eligible)
-    if total_units <= 200:
-        bill_amount = 0.0
+    # Standard Karnataka domestic slab structure (above 200 units or non-subsidy)
+    fixed_charge = 110.0 * 2  # Assumed 2 kW sanctioned load base
+    if units <= 100:
+        energy_charge = units * 4.75
+    elif units <= 200:
+        energy_charge = (100 * 4.75) + ((units - 100) * 7.00)
     else:
-        bill_amount = (100 * 4.75) + ((total_units - 100) * 7.00) + 110.0  # Energy + Fixed charge
+        energy_charge = (100 * 4.75) + (100 * 7.00) + ((units - 200) * 8.50)
 
-    rate_per_unit = (bill_amount / total_units) if total_units > 0 else 6.5
-    for it in enriched:
-        it["cost"] = round(it["units"] * (rate_per_unit if total_units > 200 else 6.5))
+    tax = energy_charge * 0.09
+    total_bill = round(energy_charge + fixed_charge + tax, 2)
+    return {
+        "units": round(units, 1),
+        "energy_charge": round(energy_charge, 2),
+        "fixed_charge": round(fixed_charge, 2),
+        "tax": round(tax, 2),
+        "total_bill": total_bill,
+        "is_free": False,
+    }
 
-    room_costs = {k: round(v * (rate_per_unit if total_units > 200 else 6.5)) for k, v in room_units.items()}
-    enriched.sort(key=lambda x: x["units"], reverse=True)
-
-    return round(total_units, 1), round(bill_amount), enriched, room_costs
-
-def build_whatsapp_text(total_units, total_cost, items, lang_code):
-    top = items[:3]
-    header = tr("SparkSave: Home Electricity Doctor", lang_code)
-    est_lbl = tr("Estimated Monthly Bill", lang_code)
-    use_lbl = tr("Total Usage", lang_code)
-    top_lbl = tr("Top 3 Bill Makers at Home", lang_code)
-
-    lines = [
-        f"⚡ *{header}*",
-        f"💰 {est_lbl}: *₹{total_cost}*",
-        f"📊 {use_lbl}: *{total_units} units*",
-        "",
-        f"🔥 *{top_lbl}:*"
+def get_habit_tips() -> list:
+    """Returns everyday electricity-saving habits and approximate monthly unit savings."""
+    return [
+        {"id": "ac_24", "label": "Set AC temperature to 24°C instead of 18°C", "units_saved": 45.0},
+        {"id": "geyser_timer", "label": "Switch off Geyser immediately after 15 mins", "units_saved": 30.0},
+        {"id": "standby_off", "label": "Turn off TV & Wi-Fi plug switches at night", "units_saved": 12.0},
+        {"id": "fan_speed", "label": "Use ceiling fans at medium speed (3 instead of 5)", "units_saved": 10.0},
+        {"id": "fridge_gap", "label": "Keep fridge 6 inches away from wall & avoid hot food", "units_saved": 15.0},
     ]
-    for i, it in enumerate(top, 1):
-        iname = tr(it["name"], lang_code)
-        lines.append(f"{i}. {it['emoji']} {iname} - ₹{it['cost']}")
-    if top:
-        tip = tr(top[0]["tip"], lang_code)
-        tip_lbl = tr("Best Tip", lang_code)
-        lines.append(f"\n💡 *{tip_lbl}:* {tip}")
-    return "\n".join(lines)
+
+def get_seasonal_forecast(base_units: float) -> dict:
+    """Projects monthly units across Summer, Monsoon, and Winter."""
+    return {
+        "Summer (High Cooling)": round(base_units * 1.25, 1),
+        "Monsoon (Normal)": round(base_units * 1.00, 1),
+        "Winter (Low Cooling)": round(base_units * 0.85, 1),
+    }
     
