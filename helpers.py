@@ -1,4 +1,4 @@
-# helpers.py - SparkSave Universal Multi-Language Engine
+# helpers.py - SparkSave Fast Batch Multi-Language Engine
 from io import BytesIO
 import streamlit as st
 from gtts import gTTS
@@ -28,6 +28,20 @@ def tr(text, lang_code):
         return GoogleTranslator(source="en", target=lang_code).translate(text)
     except Exception:
         return text
+
+@st.cache_data(show_spinner=False)
+def preload_translations(texts_tuple, lang_code):
+    if lang_code == "en":
+        return {t: t for t in texts_tuple}
+    try:
+        joined = "\n|||\n".join(texts_tuple)
+        translated_joined = GoogleTranslator(source="en", target=lang_code).translate(joined)
+        parts = [p.strip() for p in translated_joined.split("|||")]
+        if len(parts) == len(texts_tuple):
+            return dict(zip(texts_tuple, parts))
+    except Exception:
+        pass
+    return {t: tr(t, lang_code) for t in texts_tuple}
 
 ROOMS = {
     "Bedroom": [
@@ -154,4 +168,4 @@ def generate_audio(text, lang_code):
     tts.write_to_fp(fp)
     fp.seek(0)
     return fp
-    
+        
